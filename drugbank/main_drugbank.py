@@ -22,7 +22,6 @@ from torch.utils.data import TensorDataset, DataLoader, RandomSampler, Sequentia
 from torch.nn.utils import clip_grad_norm_
 from tqdm import tqdm
 from tools.drugbank_dataset_rl import drugbank_dataset_rl
-from tools.twosides_dataset_rl import twosides_dataset_rl
 from torch.optim import Adam, AdamW
 from tools.common import seed_everything,Args,format_time
 from torch.utils.data.distributed import DistributedSampler
@@ -44,7 +43,6 @@ MODEL_CLASSES = {
 
 DATASET_MODEL_CLASS = {
     'drugbank': drugbank_dataset_rl,
-    'twosides': twosides_dataset_rl
 }
 
 def train(args,train_dataloader,model,optimizer,writer,logger=None,global_step=0,adversarial=0,adversarial_list=None):

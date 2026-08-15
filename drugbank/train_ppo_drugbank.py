@@ -10,7 +10,6 @@ from transformers import get_scheduler
 from torch.utils.data import DataLoader, RandomSampler, SequentialSampler
 from tqdm import tqdm
 from tools.drugbank_dataset_ppo import drugbank_dataset_ppo
-from tools.twosides_dataset_ppo import twosides_dataset_ppo
 from torch.optim import Adam
 from tools.common import seed_everything,Args,format_time
 from torch.utils.data.distributed import DistributedSampler
@@ -22,7 +21,6 @@ import time
 
 DATASET_MODEL_CLASS = {
     'drugbank': drugbank_dataset_ppo,
-    'twosides': twosides_dataset_ppo
 }
 
 from torch.utils.tensorboard import SummaryWriter

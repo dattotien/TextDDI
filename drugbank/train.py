@@ -12,16 +12,13 @@ from torch.utils.data.distributed import DistributedSampler
 from torch.utils.data.sampler import BatchSampler, SubsetRandomSampler
 from tools.common import optimizer_to,format_time
 from tools.drugbank_dataset_ppo import drugbank_dataset_ppo
-from tools.twosides_dataset_ppo import twosides_dataset_ppo
 from drugbank.evaluate import evaluate,evaluate_vanilla
-from twosides.evaluate_twosides import evaluate_twosides
 from tools.storage import RolloutStorage
 from tools.ppo import PPO
 from drugbank.evaluate import prepare_data
 from tqdm import tqdm
 DATASET_MODEL_CLASS = {
     'drugbank': drugbank_dataset_ppo,
-    'twosides': twosides_dataset_ppo
 }
 
 
