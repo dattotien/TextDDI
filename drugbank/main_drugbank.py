@@ -266,6 +266,7 @@ def main():
     start_epoch = 0
 
     model = MODEL_CLASSES[args.model_type](args)
+    resume_checkpoint = None
     if args.resume: ### pass
         checkpoint = torch.load(args.checkpoint,map_location='cpu')
         state_dict = checkpoint['model']
@@ -278,6 +279,7 @@ def main():
 
         model.load_state_dict(new_state_dict,strict=True)
         model.to(args.device)
+        resume_checkpoint = checkpoint
     no_decay = ["bias", "LayerNorm.weight"]
     optimizer_grouped_parameters = [
         {"params": [p for n, p in model.named_parameters() if not any(nd in n for nd in no_decay)],"weight_decay": args.weight_decay,},
@@ -301,19 +303,36 @@ def main():
     model.to(args.device)
 
     global_step = 0
-    best_performance = 0
+    best_performance = {}
+    best_performance['S0'], best_performance['S1'], best_performance['S2'] = 0, 0, 0
     best_checkpoint_path = {}
     # train_raw_data = pickle.load(open(os.path.join(args.data_dir,'train'),'rb'))
     patience = args.patience
     # patience = 1
-    fail_time = 0
+    fail_time = {}
+    fail_time['S0'], fail_time['S1'], fail_time['S2'] = 0, 0, 0
 
     logger.info("choose split as: {}".format(dtp))
 
-    fail_time = {}
-    fail_time['S0'], fail_time['S1'], fail_time['S2'] = 0, 0, 0
-    best_performance = {}
-    best_performance['S0'], best_performance['S1'], best_performance['S2'] = 0, 0, 0
+    # Resume full training state if checkpoint exists
+    if args.resume and resume_checkpoint is not None:
+        if 'epoch' in resume_checkpoint:
+            start_epoch = resume_checkpoint['epoch'] + 1
+        if 'optimizer' in resume_checkpoint:
+            try:
+                optimizer.load_state_dict(resume_checkpoint['optimizer'])
+                if args.local_rank in [-1,0]:
+                    logger.info('Resumed optimizer state from checkpoint')
+            except Exception as e:
+                logger.warning(f'Failed to load optimizer state: {e}')
+        if 'best_performance' in resume_checkpoint:
+            best_performance = resume_checkpoint['best_performance']
+        if 'fail_time' in resume_checkpoint:
+            fail_time = resume_checkpoint['fail_time']
+        if 'best_checkpoint_path' in resume_checkpoint:
+            best_checkpoint_path = resume_checkpoint['best_checkpoint_path']
+        if args.local_rank in [-1,0]:
+            logger.info(f'Resumed from epoch {start_epoch-1}: best_perf={best_performance}, fail_time={fail_time}')
     if args.local_rank != -1: ### pass
         model = torch.nn.parallel.DistributedDataParallel(model, device_ids=[args.local_rank],
                                                           output_device=args.local_rank)
@@ -363,7 +382,8 @@ def main():
                     checkpoint_path = os.path.join(checkpoints_dir,'checkpoint_epoch{}_{}.pt'.format(epoch, setting))
                     best_checkpoint_path[setting] = checkpoint_path
                     best_performance[setting] = dev_acc
-                    torch.save({'model':model.state_dict(),'optimizer':optimizer.state_dict(),'epoch':epoch},checkpoint_path)
+                    torch.save({'model':model.state_dict(),'optimizer':optimizer.state_dict(),'epoch':epoch,
+                                'best_performance':best_performance,'fail_time':fail_time,'best_checkpoint_path':best_checkpoint_path},checkpoint_path)
                     logger.info('Save best checkpoint to {}'.format(checkpoint_path))
                     fail_time[setting] = 0
                 else:
