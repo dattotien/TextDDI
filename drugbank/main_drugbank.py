@@ -338,6 +338,10 @@ def main():
                                                           output_device=args.local_rank)
                                                          #  find_unused_parameters=True)
 
+    if args.local_rank in [-1,0]:
+        logger.info('===== Model loaded. Starting training =====')  
+        sys.stdout.flush()
+
     for epoch in range(int(args.num_train_epochs)):
 
         if fail_time['S0'] >= patience and fail_time['S1'] >= patience and fail_time['S2'] >= patience:
@@ -347,7 +351,11 @@ def main():
             continue
         if args.local_rank in [-1,0]: ### local_rank = -1
             logger.info('local_rank={},epoch={}'.format(args.local_rank, epoch))
+            sys.stdout.flush()
         train_dataset = DATASET_MODEL_CLASS[args.dataset](args,'train', dtp)
+        if args.local_rank in [-1,0]:
+            logger.info(f'Dataset loaded for epoch {epoch}, size={len(train_dataset)}')
+            sys.stdout.flush()
         train_sampler = RandomSampler(train_dataset) # if args.local_rank == -1 else DistributedSampler(train_dataset)
         train_dataloader = DataLoader(train_dataset, sampler=train_sampler, batch_size=args.per_gpu_train_batch_size,num_workers=4)
         if adversarial:
